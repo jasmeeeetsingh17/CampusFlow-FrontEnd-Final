@@ -108,9 +108,10 @@ export const authProvider: AuthProvider = {
     };
   },
   onError: async (error) => {
-    if (error.response?.status === 401) {
+    if (error.statusCode === 401) {
       return {
         logout: true,
+        redirectTo: "/login",
       };
     }
 

@@ -56,6 +56,22 @@ function App() {
               options={{
                 syncWithLocation: true,
                 warnWhenUnsavedChanges: true,
+                reactQuery: {
+                  clientConfig: {
+                    defaultOptions: {
+                      queries: {
+                        // Asking again won't help when the backend refuses (4xx)
+                        retry: (failures, error) => {
+                          const status = (error as { statusCode?: number })
+                            .statusCode;
+                          const refused = !!status && status < 500;
+
+                          return !refused && failures < 3;
+                        },
+                      },
+                    },
+                  },
+                },
                 projectId: "kkWuv7-GgBIfw-P8CGy0",
                 title: {
                   text: "CampusFlow",

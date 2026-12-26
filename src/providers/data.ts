@@ -1,7 +1,17 @@
+import type { HttpError } from "@refinedev/core";
 import { createDataProvider, CreateDataProviderOptions } from "@refinedev/rest";
 
 import { CreateResponse, GetOneResponse, ListResponse } from "@/types";
 import { BACKEND_BASE_URL } from "@/constants";
+
+const toHttpError = async (response: Response): Promise<HttpError> => {
+  const body = await response.json().catch(() => null);
+
+  return {
+    message: body?.error ?? "Something went wrong. Please try again.",
+    statusCode: response.status,
+  };
+};
 
 const options: CreateDataProviderOptions = {
   getList: {
@@ -52,6 +62,8 @@ const options: CreateDataProviderOptions = {
     },
 
     mapResponse: async (response) => {
+      if (!response.ok) throw await toHttpError(response);
+
       const payload: ListResponse = await response.json();
       return payload.data ?? [];
     },
@@ -71,18 +83,24 @@ const options: CreateDataProviderOptions = {
       const json: CreateResponse = await response.json();
       return json.data ?? {};
     },
+
+    transformError: async (response) => toHttpError(response),
   },
 
   getOne: {
     getEndpoint: ({ resource, id }) => `${resource}/${id}`,
 
     mapResponse: async (response) => {
+      if (!response.ok) throw await toHttpError(response);
+
       const json: GetOneResponse = await response.json();
       return json.data ?? {};
     },
   },
 };
 
-const { dataProvider } = createDataProvider(BACKEND_BASE_URL, options);
+const { dataProvider } = createDataProvider(BACKEND_BASE_URL, options, {
+  credentials: "include", // Send the session cookie to the backend
+});
 
 export { dataProvider };
